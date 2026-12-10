@@ -10,7 +10,7 @@ Unofficial. Not made or endorsed by Anthropic.
 
 ## Features
 
-- Status for each session, desktop and terminal. Click a row to bring its window to the front.
+- Status for each session, desktop and terminal. Click a row to open that conversation in the Claude app, or bring its terminal to the front.
 - Opens when you minimise Claude or a terminal running it, and hides when you come back.
 - Sessions left idle for more than 72 hours are hidden. Nothing is closed or deleted.
 - Settings behind the gear: vibe, theme, accent, motion, rounded corners, size and glass strength.

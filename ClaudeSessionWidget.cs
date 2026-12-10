@@ -28,8 +28,8 @@ using Microsoft.Win32;
 [assembly: AssemblyTitle("Claude Session Widget")]
 [assembly: AssemblyProduct("Claude Session Widget")]
 [assembly: AssemblyDescription("Shows your running Claude Code sessions")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.1.1.0")]
+[assembly: AssemblyFileVersion("1.1.1.0")]
 
 namespace ClaudeSessionWidget
 {
@@ -106,6 +106,7 @@ namespace ClaudeSessionWidget
         public string Id, Title, Folder, Cwd, State;
         public bool Busy, Awaiting;
         public long StartedAt;
+        public bool Desktop;              // runs inside the Claude desktop app
         public IntPtr Terminal;           // the window of a session running in a terminal
     }
 
@@ -169,6 +170,7 @@ namespace ClaudeSessionWidget
             if (sid.Length == 0 || !claudePids.Contains(pid)) return null;
 
             var s = new Session { Pid = pid, Id = sid, Cwd = Text(o, "cwd") };
+            s.Desktop = Text(o, "entrypoint") == "claude-desktop";
             if (Text(o, "entrypoint") == "cli") s.Terminal = ClaudeWindow.Terminal(pid);
             if (o.ContainsKey("startedAt")) s.StartedAt = Convert.ToInt64(o["startedAt"]);
             s.Folder = Path.GetFileName(s.Cwd.TrimEnd('\\', '/'));
@@ -409,6 +411,38 @@ namespace ClaudeSessionWidget
             IntPtr h = s.Terminal != IntPtr.Zero && Native.IsWindow(s.Terminal) ? s.Terminal : Ancestor(s.Pid);
             if (h == IntPtr.Zero) h = Find();
             if (h != IntPtr.Zero) Bring(h);
+            if (s.Desktop) OpenInDesktop(s.Id);
+        }
+
+        // The desktop app keeps one local_*.json per conversation; its link format opens that conversation.
+        static void OpenInDesktop(string sid)
+        {
+            string local = DesktopId(sid);
+            if (local == null) return;
+            try { Process.Start("claude://code/continue?session=" + local); }
+            catch (System.ComponentModel.Win32Exception) { }   // no app registered for the link: the window is already in front
+        }
+
+        static string DesktopId(string sid)
+        {
+            var roots = new List<string> { Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) };
+            string packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages");
+            if (Directory.Exists(packages))          // the Store build keeps its data inside its package folder
+                foreach (var p in Directory.GetDirectories(packages, "Claude_*")) roots.Add(Path.Combine(p, @"LocalCache\Roaming"));
+            string needle = "\"cliSessionId\":\"" + sid + "\"";
+            foreach (var root in roots)
+            {
+                string dir = Path.Combine(root, @"Claude\claude-code-sessions");
+                try
+                {
+                    if (!Directory.Exists(dir)) continue;
+                    foreach (var file in Directory.GetFiles(dir, "local_*.json", SearchOption.AllDirectories))
+                        if (File.ReadAllText(file).Contains(needle)) return Path.GetFileNameWithoutExtension(file);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            return null;
         }
 
         static void Bring(IntPtr h)
@@ -1356,7 +1390,7 @@ namespace ClaudeSessionWidget
             using (var k = Registry.CurrentUser.CreateSubKey(UninstallKey))
             {
                 k.SetValue("DisplayName", Program.AppName);
-                k.SetValue("DisplayVersion", "1.1.0");
+                k.SetValue("DisplayVersion", "1.1.1");
                 k.SetValue("Publisher", "Bethwel Monny");
                 k.SetValue("DisplayIcon", InstalledExe);
                 k.SetValue("InstallLocation", InstallDir);
