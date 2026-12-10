@@ -6,6 +6,15 @@ A small floating window for Windows that lists your running Claude Code sessions
 
 Unofficial. Not made or endorsed by Anthropic.
 
+![The widget](docs/screenshot.png)
+
+## Features
+
+- Status for each session, desktop and terminal. Click a row to bring its window to the front.
+- Opens when you minimise Claude or a terminal running it, and hides when you come back.
+- Sessions left idle for more than 72 hours are hidden. Nothing is closed or deleted.
+- Settings behind the gear: vibe, theme, accent, motion, rounded corners, size and glass strength.
+
 ## Install
 
 Unzip the download and double click `Install.cmd`. To remove it, use Windows Settings, Apps.
